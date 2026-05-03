@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gujli Bubble Wrap</title>
+    <style>
+        body {
+            font-family: 'Comic Sans MS', cursive;
+            background-color: #2c3e50;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+        }
+
+        h1 { color: #f1c40f; text-shadow: 2px 2px #c0392b; }
+        p { color: #ecf0f1; margin-bottom: 20px; }
+
+        #resetBtn {
+            padding: 12px 25px;
+            font-weight: bold;
+            cursor: pointer;
+            background: #e67e22;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px #d35400;
+        }
+
+        #resetBtn:active {
+            box-shadow: 0 0px #d35400;
+            transform: translateY(4px);
+        }
+
+        .bubble-wrap {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 10px;
+            padding: 20px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 15px;
+        }
+
+        .bubble {
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #fff, #bdc3c7);
+            cursor: pointer;
+            transition: transform 0.1s;
+        }
+
+        .bubble.popped {
+            /* Rainbow theme stays because it looks great! */
+            background: conic-gradient(#ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
+            transform: scale(0.8);
+            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+        }
+    </style>
+</head>
+<body>
+
+    <h1>GUJLI WRAP</h1>
+    <p>Are you feeling itchy? Start popping!</p>
+    
+    <button id="resetBtn">NEW SHEET</button>
+    <div class="bubble-wrap" id="wrap"></div>
+
+    <script>
+        const wrap = document.getElementById('wrap');
+        const resetBtn = document.getElementById('resetBtn');
+
+        // --- CUSTOM AUDIO PATH ---
+        // Ensure your file is named 'gujli.mp3' and is in the same folder as this HTML file!
+        const customAudioFile = "gujli.mp3";
+
+        function playSound() {
+            const audio = new Audio(customAudioFile);
+            audio.currentTime = 0; 
+            audio.play().catch(e => console.log("Audio file not found or browser blocked it."));
+        }
+
+        function createBubbles() {
+            wrap.innerHTML = '';
+            for (let i = 0; i < 100; i++) {
+                const b = document.createElement('div');
+                b.className = 'bubble';
+                b.onclick = function() {
+                    if (!this.classList.contains('popped')) {
+                        this.classList.add('popped');
+                        playSound();
+                    }
+                };
+                wrap.appendChild(b);
+            }
+        }
+
+        resetBtn.onclick = createBubbles;
+        createBubbles();
+    </script>
+</body>
+</html>
