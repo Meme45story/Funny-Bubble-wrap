@@ -3,103 +3,170 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Gujli Bubble Wrap</title>
+    <title>Digital Bubble Wrap</title>
     <style>
+        /* --- CSS STYLING --- */
         body {
-            font-family: 'Comic Sans MS', cursive;
-            background-color: #2c3e50;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #e2e8f0;
             display: flex;
             flex-direction: column;
             align-items: center;
             justify-content: center;
             min-height: 100vh;
             margin: 0;
+            padding: 20px;
         }
 
-        h1 { color: #f1c40f; text-shadow: 2px 2px #c0392b; }
-        p { color: #ecf0f1; margin-bottom: 20px; }
+        h1 {
+            color: #1e293b;
+            margin-bottom: 5px;
+        }
 
+        p {
+            color: #64748b;
+            margin-bottom: 20px;
+        }
+
+        /* The button to reset the wrap */
         #resetBtn {
-            padding: 12px 25px;
+            padding: 10px 24px;
+            font-size: 16px;
             font-weight: bold;
             cursor: pointer;
-            background: #e67e22;
+            background-color: #3b82f6;
             color: white;
             border: none;
-            border-radius: 5px;
-            margin-bottom: 20px;
-            box-shadow: 0 4px #d35400;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            box-shadow: 0 4px 6px rgba(59, 130, 246, 0.3);
+            transition: all 0.2s ease;
+        }
+
+        #resetBtn:hover {
+            background-color: #2563eb;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 12px rgba(59, 130, 246, 0.4);
         }
 
         #resetBtn:active {
-            box-shadow: 0 0px #d35400;
-            transform: translateY(4px);
+            transform: translateY(0);
         }
 
+        /* The grid container for our bubbles */
         .bubble-wrap {
             display: grid;
-            grid-template-columns: repeat(10, 1fr);
-            gap: 10px;
+            grid-template-columns: repeat(10, 1fr); /* 10 columns */
+            gap: 12px;
+            background: rgba(255, 255, 255, 0.5);
             padding: 20px;
-            background: rgba(0, 0, 0, 0.3);
-            border-radius: 15px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.05);
+            border: 2px solid rgba(255, 255, 255, 0.8);
+            backdrop-filter: blur(4px);
         }
 
+        /* The individual unpopped bubble */
         .bubble {
             width: 45px;
             height: 45px;
             border-radius: 50%;
-            background: radial-gradient(circle at 30% 30%, #fff, #bdc3c7);
+            /* Creating that shiny, 3D plastic look */
+            background: radial-gradient(circle at 30% 30%, rgba(255,255,255,0.9), rgba(186, 212, 255, 0.6));
+            box-shadow: 
+                inset -3px -3px 6px rgba(0,0,0,0.08), 
+                2px 2px 6px rgba(0,0,0,0.1);
             cursor: pointer;
-            transition: transform 0.1s;
+            transition: transform 0.1s, background 0.1s, box-shadow 0.1s;
         }
 
+        /* Slight hover effect to make it feel interactive */
+        .bubble:hover:not(.popped) {
+            transform: scale(1.05);
+        }
+
+        /* The state of the bubble after being clicked */
         .bubble.popped {
-            /* Rainbow theme stays because it looks great! */
-            background: conic-gradient(#ff0000, #ff7f00, #ffff00, #00ff00, #0000ff, #4b0082, #9400d3);
-            transform: scale(0.8);
-            box-shadow: inset 2px 2px 5px rgba(0,0,0,0.5);
+            background: rgba(186, 212, 255, 0.15);
+            box-shadow: inset 2px 2px 6px rgba(0,0,0,0.1);
+            transform: scale(0.85); /* Shrinks slightly */
+            cursor: default;
         }
     </style>
 </head>
 <body>
 
-    <h1>GUJLI WRAP</h1>
-    <p>Are you feeling itchy? Start popping!</p>
+    <h1>Digital Bubble Wrap</h1>
+    <p>Stress relief incoming! Click the bubbles to pop them.</p>
     
-    <button id="resetBtn">NEW SHEET</button>
+    <button id="resetBtn">Get a New Sheet</button>
+    
+    <!-- This div will hold our dynamically generated bubbles -->
     <div class="bubble-wrap" id="wrap"></div>
 
     <script>
+        // --- JAVASCRIPT LOGIC ---
         const wrap = document.getElementById('wrap');
         const resetBtn = document.getElementById('resetBtn');
+        const totalBubbles = 100; // 10 rows x 10 columns
 
-        // --- CUSTOM AUDIO PATH ---
-        // Ensure your file is named 'gujli.mp3' and is in the same folder as this HTML file!
-        const customAudioFile = "gujli.mp3";
+        // Setup the Web Audio API for our "pop" sound effect
+        const AudioContext = window.AudioContext || window.webkitAudioContext;
+        const audioCtx = new AudioContext();
 
-        function playSound() {
-            const audio = new Audio(customAudioFile);
-            audio.currentTime = 0; 
-            audio.play().catch(e => console.log("Audio file not found or browser blocked it."));
+        // Function to synthesize a popping sound
+        function playPopSound() {
+            // Browsers often suspend audio until the user interacts with the page
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const oscillator = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            oscillator.type = 'sine';
+            
+            // Start at a high pitch and rapidly drop it (creates the "thwomp/pop" effect)
+            oscillator.frequency.setValueAtTime(800, audioCtx.currentTime);
+            oscillator.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.08);
+
+            // Start at full volume and quickly fade out
+            gainNode.gain.setValueAtTime(1, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 0.08);
+
+            // Connect nodes and play
+            oscillator.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            oscillator.start();
+            oscillator.stop(audioCtx.currentTime + 0.08);
         }
 
+        // Function to build the grid of bubbles
         function createBubbles() {
-            wrap.innerHTML = '';
-            for (let i = 0; i < 100; i++) {
-                const b = document.createElement('div');
-                b.className = 'bubble';
-                b.onclick = function() {
+            wrap.innerHTML = ''; // Clear out any existing bubbles
+            
+            for (let i = 0; i < totalBubbles; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                
+                // Add click listener to each bubble
+                bubble.addEventListener('click', function() {
+                    // Only pop it if it hasn't been popped yet
                     if (!this.classList.contains('popped')) {
                         this.classList.add('popped');
-                        playSound();
+                        playPopSound();
                     }
-                };
-                wrap.appendChild(b);
+                });
+                
+                wrap.appendChild(bubble);
             }
         }
 
-        resetBtn.onclick = createBubbles;
+        // Re-run the generation script when the button is clicked
+        resetBtn.addEventListener('click', createBubbles);
+
+        // Run once on page load to set up the initial sheet
         createBubbles();
     </script>
 </body>
